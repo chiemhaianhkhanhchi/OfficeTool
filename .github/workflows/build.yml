@@ -21,15 +21,11 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
-      - name: Dong goi OfficeTool.exe
-        run: >
-          pyinstaller --onefile --windowed --name OfficeTool
-          --collect-all PySide6
-          --paths .
-          main.py
+      - name: Dong goi OfficeTool
+        run: pyinstaller --noconfirm --onedir --windowed --name OfficeTool --paths . main.py
 
-      - name: Tai len file EXE
+      - name: Tai len
         uses: actions/upload-artifact@v4
         with:
           name: OfficeTool-Windows
-          path: dist/OfficeTool.exe
+          path: dist/OfficeTool
