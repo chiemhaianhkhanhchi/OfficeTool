@@ -32,24 +32,42 @@ TONE_MAP = {
 
 
 _STOP_CODA = ('c', 'ch', 'p', 't')
+_VOWELS = set('aăâeêioôơuưy')
+_MARKED = set('ăâêôơư')          # nguyên âm đã có dấu phụ -> ưu tiên mang dấu thanh
+
+
+def _main_index(rime, vowels):
+    # 1) nguyên âm có dấu phụ (â ê ô ơ ư ă) mang dấu thanh; nếu có 2 (vd ươ)
+    #    thì đặt vào cái sau (ư-ơ -> ơ): ược, người, hướng
+    marked = [i for i in vowels if rime[i] in _MARKED]
+    if marked:
+        return marked[-1]
+    # 2) có phụ âm cuối -> nguyên âm cuối cùng của cụm
+    if rime[-1] not in _VOWELS:
+        return vowels[-1]
+    # 3) vần mở
+    if len(vowels) == 1:
+        return vowels[0]
+    a, b = vowels[0], vowels[1]
+    if rime[a] == 'o' and rime[b] in 'aeă':   # oa, oe, oă -> nguyên âm sau
+        return b
+    if rime[a] == 'u' and rime[b] == 'y':     # uy -> y
+        return b
+    return a                                   # còn lại (ai, ao, ua, ia...) -> trước
 
 
 def _tone_variants(rime):
-    """Sinh biến thể dấu cho 1 vần. Vần có coda tắc (c/ch/p/t) chỉ nhận
-    dấu sắc hoặc nặng (quy tắc chính tả tiếng Việt)."""
-    vowels = [i for i, c in enumerate(rime) if c in 'aăâeêioôơuưy']
+    """Sinh biến thể dấu cho 1 vần, đặt dấu đúng nguyên âm chính. Vần có coda
+    tắc (c/ch/p/t) chỉ nhận sắc hoặc nặng (quy tắc chính tả tiếng Việt)."""
+    vowels = [i for i, c in enumerate(rime) if c in _VOWELS]
     if not vowels:
         return {rime}
-    main = vowels[-1]
+    main = _main_index(rime, vowels)
     base = rime[main]
     toneset = TONE_MAP.get(base, base)
     if rime.endswith(_STOP_CODA):
-        # chỉ sắc (index 2) và nặng (index 5)
         toneset = ''.join(toneset[i] for i in (2, 5) if i < len(toneset))
-    out = set()
-    for toned in toneset:
-        out.add(rime[:main] + toned + rime[main+1:])
-    return out
+    return {rime[:main] + t + rime[main+1:] for t in toneset}
 
 
 def build_syllables():

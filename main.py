@@ -244,8 +244,23 @@ class App:
                 self.q.put(("log", "✗ " + os.path.basename(src) + " — " + str(e)))
         self.q.put(("done", (ok, fail)))
 
+    SUPPORTED = {
+        "tcvn": (".doc", ".docx"), "giaoan": (".doc", ".docx"),
+        "tracnghiem": (".doc", ".docx"), "shrink": (".docx", ".xlsx"),
+        "rowheight": (".xlsx",), "lock": (".xlsx",), "unlock": (".xlsx",),
+        "numbering": (".docx",), "replace": (".docx", ".xlsx"),
+    }
+
     def _process(self, key, src, opts):
         low = src.lower()
+        ext = os.path.splitext(src)[1].lower()
+        allowed = self.SUPPORTED.get(key, ())
+        if ext not in allowed:
+            if ext in (".xls", ".doc"):
+                raise ValueError(
+                    f"định dạng cũ {ext} chưa hỗ trợ ở chức năng này "
+                    f"(chỉ nhận {', '.join(allowed)}).")
+            raise ValueError(f"định dạng {ext} không hỗ trợ (cần {', '.join(allowed)}).")
         if key in ("tcvn", "giaoan", "tracnghiem"):
             tmp = self.out_path(src, "_tmp", ".docx")
             if low.endswith(".doc"):

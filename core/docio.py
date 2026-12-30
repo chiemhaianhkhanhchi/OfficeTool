@@ -66,15 +66,34 @@ _TOKEN = _re.compile(r'\S+')
 _STRIP = '.,:;()[]{}"“”\'`–-…!?/\\*'
 
 
+# Từ Unicode phổ biến mà convert_text sẽ biến thành một từ hợp lệ KHÁC
+# (vd có->cú, cá->cỏ, nó->nú) -> cần giữ nguyên dù đứng trong đoạn TCVN3.
+_PROTECT = set("""
+có cò nó nò đó bó bò lá cá má bé bò tó ló só vó họ
+có nó có là và của cho""".split())
+
+
 def _convert_tcvn_paragraph(text):
-    """Chuyển 1 đoạn đã xác định là TCVN3: đổi từng từ, nhưng GIỮ NGUYÊN từ nào
-    vừa là âm tiết tiếng Việt hợp lệ vừa không có marker (tác giả đã gõ Unicode)."""
+    """Chuyển 1 đoạn đã xác định là TCVN3, quyết định theo TỪNG TỪ:
+    - không đổi gì nếu convert không thay đổi;
+    - nếu từ có marker rõ -> chuyển;
+    - nếu chuyển ra một âm tiết hợp lệ -> chuyển (ưu tiên, vì đoạn là TCVN3),
+      trừ danh sách từ Unicode phổ biến dễ trùng (_PROTECT);
+    - nếu chuyển ra chữ vô nghĩa -> giữ nguyên (bảo vệ 'câu','các'...)."""
     def repl(m):
         tok = m.group(0)
-        core = tok.strip(_STRIP)
-        if core and vnsyllable.is_valid_syllable(core) and not tcvn.is_tcvn3(tok):
-            return tok                      # đã đúng -> giữ
-        return tcvn.convert_text(tok)
+        conv = tcvn.convert_text(tok)
+        if conv == tok:
+            return tok
+        if tcvn.is_tcvn3(tok):
+            return conv
+        core = tok.strip(_STRIP).lower()
+        if core in _PROTECT:
+            return tok
+        convcore = conv.strip(_STRIP)
+        if convcore and vnsyllable.is_valid_syllable(convcore):
+            return conv
+        return tok
     text = _TOKEN.sub(repl, text)
     return tcvn.fix_common(tcvn.gentle_fix(text))
 
