@@ -24,6 +24,13 @@ jobs:
       - name: Dong goi OfficeTool
         run: pyinstaller --noconfirm --onedir --windowed --name OfficeTool --paths . main.py
 
+      - name: Nhung VC runtime vao goi
+        shell: pwsh
+        run: |
+          $dst = @("dist/OfficeTool","dist/OfficeTool/_internal","dist/OfficeTool/_internal/PySide6")
+          $dlls = @("vcruntime140.dll","vcruntime140_1.dll","msvcp140.dll","concrt140.dll","msvcp140_1.dll","msvcp140_2.dll")
+          foreach ($d in $dst) { if (Test-Path $d) { foreach ($f in $dlls) { Copy-Item "C:\Windows\System32\$f" $d -Force -ErrorAction SilentlyContinue } } }
+
       - name: Tai len
         uses: actions/upload-artifact@v4
         with:
